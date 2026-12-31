@@ -5,7 +5,7 @@ const base = {
   PASSWORD_RESET_URL_BASE: 'https://app.example.com/reset-password',
 };
 const prodSmtp = {
-  ...base, NODE_ENV: 'production', MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'smtp.example.com', MAIL_FROM: 'no-reply@example.com',
+  ...base,JWT_SECRET: 'unit-test-only-jwt-secret-7f3a9c2e8b4d6f1a', NODE_ENV: 'production', MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'smtp.example.com', MAIL_FROM: 'no-reply@example.com',
 };
 
 describe('configuration', () => {
