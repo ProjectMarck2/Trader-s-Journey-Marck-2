@@ -1,0 +1,46 @@
+{
+  "name": "traders-journey-risk-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trader's Journey - Risk Management backend",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "migrate:up": "node-pg-migrate -m migrations -d DATABASE_URL up",
+    "migrate:down": "node-pg-migrate -m migrations -d DATABASE_URL down 1",
+    "migrate:down:all": "node-pg-migrate -m migrations -d DATABASE_URL down 100",
+    "db:provision": "node scripts/provision-app-role.js",
+    "test": "jest --runInBand",
+    "test:db": "jest --runInBand tests/db",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "jest --runInBand tests/unit",
+    "test:integration": "jest --runInBand tests/integration"
+  },
+  "dependencies": {
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.1",
+    "argon2": "^0.45.3",
+    "decimal.js": "^10.6.0",
+    "fastify": "^5.12.10",
+    "node-pg-migrate": "^7.9.1",
+    "nodemailer": "^11.4.1",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/smtp-server": "^3.5.13",
+    "jest": "^30.5.2",
+    "mailparser": "^3.15.17",
+    "smtp-server": "^3.23.5",
+    "ts-jest": "^29.4.16",
+    "typescript": "^5.9.3"
+  }
+}
