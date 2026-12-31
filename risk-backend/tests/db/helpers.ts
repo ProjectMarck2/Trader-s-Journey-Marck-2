@@ -24,6 +24,30 @@ export function urlFor(db: string): string {
   return u.toString();
 }
 
+export async function truncateAll(): Promise<void> {
+  const c = new Client({ connectionString: urlFor(TEST_DB) });
+  await c.connect();
+  try {
+    await c.query(`
+      TRUNCATE TABLE
+        alert_deliveries,
+        risk_alerts,
+        device_tokens,
+        trades,
+        risk_settings_history,
+        risk_settings,
+        account_transactions,
+        accounts,
+        password_reset_tokens,
+        refresh_tokens
+      RESTART IDENTITY CASCADE
+    `);
+    await c.query('DELETE FROM users');
+  } finally {
+    await c.end();
+  }
+}
+
 export async function recreateDatabase(name: string): Promise<void> {
   const admin = new Client({ connectionString: ADMIN_URL });
   await admin.connect();

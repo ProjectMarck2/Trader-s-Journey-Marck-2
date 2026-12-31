@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Pool } from 'pg';
 import { buildApp } from '../../src/app';
 import { loadConfig } from '../../src/config/env';
-import { appUrl, truncateAll } from '../db/helpers';
+import { appUrl, TEST_DB, truncateAll } from '../db/helpers';
 import { MemoryMailTransport } from '../support/memory-mail';
 
 describe('Phase 4 Risk Management API (integration)', () => {
@@ -10,10 +10,10 @@ describe('Phase 4 Risk Management API (integration)', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: appUrl() });
+    pool = new Pool({ connectionString: appUrl(TEST_DB) });
     const config = loadConfig({
       NODE_ENV: 'test',
-      APP_DATABASE_URL: appUrl(),
+      APP_DATABASE_URL: appUrl(TEST_DB),
       JWT_SECRET: 'integration-test-jwt-secret-minimum-32-characters',
       MAIL_TRANSPORT: 'console',
       PASSWORD_RESET_URL_BASE: 'https://app.example.com/reset-password',
@@ -124,6 +124,7 @@ describe('Phase 4 Risk Management API (integration)', () => {
         takeProfit: '1.0910',
       },
     });
+    console.log("POSITION SIZE RESPONSE:", calc.statusCode, calc.body);
     expect(calc.statusCode).toBe(200);
     expect(calc.json().lots).toBe(0.04);
     expect(calc.json().riskAmount).toBe(12);
@@ -144,6 +145,7 @@ describe('Phase 4 Risk Management API (integration)', () => {
     });
     expect(tradeRes.statusCode).toBe(201);
     const tradeId = tradeRes.json().id as string;
+    console.log("TRADE CREATED:", { accountId, tradeId, userId: tradeRes.json().userId });
 
     // Hard cap exceeded (422)
     const overCap = await app.inject({
@@ -187,7 +189,7 @@ describe('Phase 4 Risk Management API (integration)', () => {
       url: `/api/v1/accounts/${accountId}/trades/${tradeId}/close`,
       headers: headersA,
       payload: { exitPrice: '1.0800', realizedPnl: '-40.00' },
-    });
+    });console.log("CLOSE RESPONSE:", closeRes.statusCode, closeRes.body);
     expect(closeRes.statusCode).toBe(200);
 
     const alertsRes = await app.inject({

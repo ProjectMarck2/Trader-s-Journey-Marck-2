@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Pool } from 'pg';
 import { buildApp } from '../../src/app';
 import { loadConfig } from '../../src/config/env';
-import { appUrl } from '../db/helpers';
+import { appUrl, TEST_DB } from '../db/helpers';
 import { MemoryMailTransport } from '../support/memory-mail';
 
 describe('Swagger UI and OpenAPI 3.1 documentation', () => {
@@ -10,10 +10,10 @@ describe('Swagger UI and OpenAPI 3.1 documentation', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: appUrl() });
+    pool = new Pool({ connectionString: appUrl(TEST_DB) });
     const config = loadConfig({
       NODE_ENV: 'test',
-      APP_DATABASE_URL: appUrl(),
+      APP_DATABASE_URL: appUrl(TEST_DB),
       JWT_SECRET: 'swagger-test-jwt-secret-minimum-32-characters',
       MAIL_TRANSPORT: 'console',
       PASSWORD_RESET_URL_BASE: 'https://app.example.com/reset-password',
