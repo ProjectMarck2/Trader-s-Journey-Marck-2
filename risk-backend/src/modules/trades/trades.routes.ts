@@ -301,7 +301,7 @@ export const tradesRoutes: FastifyPluginAsync<TradesRoutesOptions> = async (app,
     const { trade, alertEvents } = await withUserContext(opts.pool, request.userId, async (c) => {
       const existingRes = await c.query<TradeRow>(
         `SELECT t.*, i.symbol FROM trades t JOIN instruments i ON i.id = t.instrument_id
-          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE`,
+          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE OF t`,
         [request.userId, accountId, tradeId],
       );
       const existing = existingRes.rows[0];
@@ -368,7 +368,7 @@ export const tradesRoutes: FastifyPluginAsync<TradesRoutesOptions> = async (app,
     const { trade, alertEvents } = await withUserContext(opts.pool, request.userId, async (c) => {
       const existingRes = await c.query<TradeRow>(
         `SELECT t.*, i.symbol FROM trades t JOIN instruments i ON i.id = t.instrument_id
-          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE`,
+          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE OF t`,
         [request.userId, accountId, tradeId],
       );
       const existing = existingRes.rows[0];
