@@ -126,9 +126,7 @@ fun PerformanceHubScreen(viewModel: JournalViewModel) {
                         .weight(1f)
                         .clickable {
                             drillDownTitle = title
-                            drillDownDetail = "Period: ${state.performancePeriod.replaceFirstChar { it.uppercase() }}
-Value: $value
-Total Trades: ${perf?.totalTrades ?: 0}"
+                            drillDownDetail = "Period: ${state.performancePeriod.replaceFirstChar { it.uppercase() }}\nValue: $value\nTotal Trades: ${perf?.totalTrades ?: 0}"
                         }
                 ) {
                     Text(title, color = CarbonColors.TextMuted, fontSize = 10.sp)
