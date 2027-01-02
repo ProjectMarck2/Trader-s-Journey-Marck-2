@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.TradersJourney" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#070809</item>
+        <item name="android:navigationBarColor">#070809</item>
+        <item name="android:windowBackground">#070809</item>
+    </style>
+</resources>

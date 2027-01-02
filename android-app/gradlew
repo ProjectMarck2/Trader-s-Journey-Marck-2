@@ -1,0 +1,8 @@
+#!/bin/sh
+# Wrapper bootstrap script for Trader's Journey Android app.
+# Run `gradle wrapper --gradle-version 8.10.2` once in Codespaces or CI to generate gradle-wrapper.jar.
+if [ -f "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" ]; then
+  exec java -classpath "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain "$@"
+else
+  exec gradle "$@"
+fi
