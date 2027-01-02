@@ -1,6 +1,13 @@
 package com.tradersjourney.app.ui.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.VisualTransformation
+import com.tradersjourney.app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +55,7 @@ fun AuthScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) onAuthenticated()
@@ -61,17 +69,33 @@ fun AuthScreen(
         contentAlignment = Alignment.Center
     ) {
         CarbonCard(borderColor = CarbonColors.Border) {
-            Text(
-                text = "Trader's Journey",
-                color = CarbonColors.TextPrimary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Trading Journal & Risk Management",
-                color = CarbonColors.TextSecondary,
-                fontSize = 13.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.tj_logo),
+                    contentDescription = "Trader's Journey Logo",
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                )
+                Column {
+                    Text(
+                        text = "Trader's Journey",
+                        color = CarbonColors.TextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Trading Journal & Risk Management",
+                        color = CarbonColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
             Spacer(Modifier.height(16.dp))
 
             Row(
@@ -143,7 +167,16 @@ fun AuthScreen(
                 onValueChange = { password = it },
                 label = { Text("Password") },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    TextButton(onClick = { showPassword = !showPassword }) {
+                        Text(
+                            text = if (showPassword) "Hide" else "Show",
+                            color = CarbonColors.TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                },
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
