@@ -244,6 +244,7 @@ export const tradesRoutes: FastifyPluginAsync<TradesRoutesOptions> = async (app,
     const accountId = parseUuidParam((request.params as { id: string }).id);
     const q = parseWithSchema(listTradesQuery, request.query);
     const cursor = q.cursor ? decodeCursor(q.cursor) : undefined;
+
     const rows = await withUserContext(opts.pool, request.userId, async (c) => {
       const acct = await c.query('SELECT 1 FROM accounts WHERE user_id = $1 AND id = $2', [request.userId, accountId]);
       if ((acct.rowCount ?? 0) === 0) throw new NotFoundError('Account not found');
@@ -300,7 +301,7 @@ export const tradesRoutes: FastifyPluginAsync<TradesRoutesOptions> = async (app,
     const { trade, alertEvents } = await withUserContext(opts.pool, request.userId, async (c) => {
       const existingRes = await c.query<TradeRow>(
         `SELECT t.*, i.symbol FROM trades t JOIN instruments i ON i.id = t.instrument_id
-          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE OF t`,
+          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE`,
         [request.userId, accountId, tradeId],
       );
       const existing = existingRes.rows[0];
@@ -363,10 +364,11 @@ export const tradesRoutes: FastifyPluginAsync<TradesRoutesOptions> = async (app,
     const accountId = parseUuidParam(p.id);
     const tradeId = parseUuidParam(p.tradeId, 'tradeId');
     const body = parseWithSchema(closeTradeBody, request.body);
+
     const { trade, alertEvents } = await withUserContext(opts.pool, request.userId, async (c) => {
       const existingRes = await c.query<TradeRow>(
         `SELECT t.*, i.symbol FROM trades t JOIN instruments i ON i.id = t.instrument_id
-          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE OF t`,
+          WHERE t.user_id = $1 AND t.account_id = $2 AND t.id = $3 FOR UPDATE`,
         [request.userId, accountId, tradeId],
       );
       const existing = existingRes.rows[0];

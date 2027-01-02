@@ -57,6 +57,11 @@ export function buildOpenApiDocument(): OpenApiDocument {
       { name: 'Rules & Settings', description: 'Phase 5 – Centralized Rules & Settings' },
       { name: 'Account Money Risk', description: 'Phase 5 – Personal Account Cashflow & Money Risk' },
       { name: 'Portfolio Money Risk', description: 'Phase 5 – Portfolio Buckets, Exposure & Drift' },
+      { name: 'Saved Pairs', description: 'Phase 6 – Custom saved trading pairs' },
+      { name: 'Journal OCR', description: 'Phase 6 – Trade screenshots & OCR parsing' },
+      { name: 'Journal Analytics', description: 'Phase 6 – Calendar & performance analytics' },
+      { name: 'Journal Backup', description: 'Phase 6 – CSV/JSON export, import & restore' },
+      { name: 'App Preferences', description: 'Phase 6 – UI theme, currency, timezone & app lock' },
     ],
     components: {
       securitySchemes: {
@@ -167,7 +172,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
             },
           },
         },
-    },
+      },
     },
     paths: {
       '/health': {
@@ -672,6 +677,40 @@ export function buildOpenApiDocument(): OpenApiDocument {
           requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/PortfolioBucketsInput' } } } },
           responses: { '200': okJson({ type: 'object' }), '400': errorResponse('Validation error'), '401': errorResponse('Unauthorized') },
         },
+      },
+      '/api/v1/instruments/saved': {
+        get: { tags: ['Saved Pairs'], security: bearerAuth, summary: 'List user saved pairs (seeds default Forex pairs on first access)', responses: { '200': okJson({ type: 'object' }) } },
+        post: { tags: ['Saved Pairs'], security: bearerAuth, summary: 'Normalize, classify & save a pair idempotently', responses: { '201': okJson({ type: 'object' }, 'Created') } },
+      },
+      '/api/v1/instruments/saved/{id}': {
+        delete: { tags: ['Saved Pairs'], security: bearerAuth, summary: 'Delete saved pair', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Deleted' } } },
+      },
+      '/api/v1/trades/{tradeId}/screenshot': {
+        post: { tags: ['Journal OCR'], security: bearerAuth, summary: 'Attach image screenshot to trade (max 5 MiB)', parameters: [{ name: 'tradeId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '201': okJson({ type: 'object' }, 'Created') } },
+        get: { tags: ['Journal OCR'], security: bearerAuth, summary: 'Get attached trade screenshot', parameters: [{ name: 'tradeId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': okJson({ type: 'object' }) } },
+        delete: { tags: ['Journal OCR'], security: bearerAuth, summary: 'Remove attached trade screenshot', parameters: [{ name: 'tradeId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Deleted' } } },
+      },
+      '/api/v1/journal/ocr-parse': {
+        post: { tags: ['Journal OCR'], security: bearerAuth, summary: 'Parse TradingView axis boxes or MT4/MT5 ticket text into trade fields', responses: { '200': okJson({ type: 'object' }) } },
+      },
+      '/api/v1/journal/calendar': {
+        get: { tags: ['Journal Analytics'], security: bearerAuth, summary: 'Monthly daily-aggregated P&L calendar', parameters: [{ name: 'year', in: 'query', required: true, schema: { type: 'integer' } }, { name: 'month', in: 'query', required: true, schema: { type: 'integer', minimum: 1, maximum: 12 } }], responses: { '200': okJson({ type: 'object' }) } },
+      },
+      '/api/v1/journal/performance': {
+        get: { tags: ['Journal Analytics'], security: bearerAuth, summary: 'Period performance analytics (daily/weekly/monthly/yearly)', parameters: [{ name: 'period', in: 'query', schema: { type: 'string', enum: ['daily', 'weekly', 'monthly', 'yearly'], default: 'monthly' } }], responses: { '200': okJson({ type: 'object' }) } },
+      },
+      '/api/v1/journal/export': {
+        get: { tags: ['Journal Backup'], security: bearerAuth, summary: 'Export trades (CSV or JSON full backup)', parameters: [{ name: 'format', in: 'query', schema: { type: 'string', enum: ['csv', 'json'], default: 'json' } }], responses: { '200': okJson({ type: 'object' }) } },
+      },
+      '/api/v1/journal/import': {
+        post: { tags: ['Journal Backup'], security: bearerAuth, summary: 'Atomically import CSV trades', responses: { '201': okJson({ type: 'object' }, 'Created') } },
+      },
+      '/api/v1/journal/restore': {
+        post: { tags: ['Journal Backup'], security: bearerAuth, summary: 'Restore JSON backup for authenticated user', responses: { '200': okJson({ type: 'object' }) } },
+      },
+      '/api/v1/settings/preferences': {
+        get: { tags: ['App Preferences'], security: bearerAuth, summary: 'Get UI app preferences', responses: { '200': okJson({ type: 'object' }) } },
+        patch: { tags: ['App Preferences'], security: bearerAuth, summary: 'Update accent_theme, display_currency, timezone, or app_lock_enabled', responses: { '200': okJson({ type: 'object' }) } },
       },
     },
   };

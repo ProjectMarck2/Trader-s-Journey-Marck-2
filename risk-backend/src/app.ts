@@ -29,6 +29,11 @@ import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { rulesSettingsRoutes } from './modules/rules-settings/rules-settings.routes';
 import { accountMoneyRiskRoutes } from './modules/account-money-risk/account-money-risk.routes';
 import { portfolioMoneyRiskRoutes } from './modules/portfolio-money-risk/portfolio-money-risk.routes';
+import { savedPairsRoutes } from './modules/saved-pairs/saved-pairs.routes';
+import { journalOcrRoutes } from './modules/journal-ocr/journal-ocr.routes';
+import { journalAnalyticsRoutes } from './modules/journal-analytics/journal-analytics.routes';
+import { journalIoRoutes } from './modules/journal-io/journal-io.routes';
+import { appPreferencesRoutes } from './modules/app-preferences/app-preferences.routes';
 import { createAuthHook } from './plugins/auth';
 import { registerCors } from './plugins/cors';
 import { registerErrorHandling } from './plugins/error-handler';
@@ -169,6 +174,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(rulesSettingsRoutes, { prefix: '/api/v1/rules-settings', pool, authenticate });
   await app.register(accountMoneyRiskRoutes, { prefix: '/api/v1/account-money-risk', pool, authenticate });
   await app.register(portfolioMoneyRiskRoutes, { prefix: '/api/v1/portfolio-money-risk', pool, authenticate });
+  // Phase 6: Saved Pairs, Screenshots/OCR, Journal Analytics, Export/Import, App Preferences
+  await app.register(savedPairsRoutes, { prefix: '/api/v1/instruments', pool, authenticate });
+  await app.register(journalOcrRoutes, { prefix: '/api/v1', pool, authenticate });
+  await app.register(journalAnalyticsRoutes, { prefix: '/api/v1/journal', pool, authenticate });
+  await app.register(journalIoRoutes, { prefix: '/api/v1/journal', pool, authenticate });
+  await app.register(appPreferencesRoutes, { prefix: '/api/v1/settings/preferences', pool, authenticate });
 
   if (config.NODE_ENV !== 'test') {
     alertScheduler.start();
