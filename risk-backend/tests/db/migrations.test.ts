@@ -7,9 +7,21 @@ const { provision } = require('../../scripts/provision-app-role');
 const DB = 'risk_test_migrations';
 
 const EXPECTED_TABLES = [
-  'account_transactions', 'accounts', 'alert_deliveries', 'device_tokens', 'instruments',
-  'password_reset_tokens', 'refresh_tokens', 'risk_alerts', 'risk_settings',
-  'risk_settings_history', 'trades', 'users',
+  'account_transactions',
+  'accounts',
+  'alert_deliveries',
+  'device_tokens',
+  'instruments',
+  'money_cashflow_entries',
+  'password_reset_tokens',
+  'portfolio_buckets',
+  'refresh_tokens',
+  'risk_alerts',
+  'risk_settings',
+  'risk_settings_history',
+  'trades',
+  'user_rule_settings',
+  'users',
 ];
 
 async function query<T = any>(db: string, sql: string, params: unknown[] = []): Promise<T[]> {
@@ -42,7 +54,7 @@ describe('migrations', () => {
 
   it('records all nine migrations in order', async () => {
     const rows = await query(DB, 'SELECT name FROM pgmigrations ORDER BY name');
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10);
     expect(rows[0].name).toMatch(/helpers_and_roles$/);
     expect(rows[8].name).toMatch(/account_equity_view$/);
   });

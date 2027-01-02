@@ -26,6 +26,9 @@ import { tradeRiskRoutes } from './modules/trade-risk/trade-risk.routes';
 import { guidelinesRoutes } from './modules/guidelines/guidelines.routes';
 import { analysisRoutes } from './modules/analysis/analysis.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
+import { rulesSettingsRoutes } from './modules/rules-settings/rules-settings.routes';
+import { accountMoneyRiskRoutes } from './modules/account-money-risk/account-money-risk.routes';
+import { portfolioMoneyRiskRoutes } from './modules/portfolio-money-risk/portfolio-money-risk.routes';
 import { createAuthHook } from './plugins/auth';
 import { registerCors } from './plugins/cors';
 import { registerErrorHandling } from './plugins/error-handler';
@@ -162,6 +165,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(tradeRiskRoutes, { prefix: '/api/v1/accounts', pool, authenticate });
   await app.register(alertsRoutes, { prefix: '/api/v1/accounts', pool, authenticate });
   await app.register(guidelinesRoutes, { prefix: '/api/v1/accounts', pool, authenticate });
+  // Phase 5: Centralized Rules & Settings, Account Money Risk, Portfolio Money Risk
+  await app.register(rulesSettingsRoutes, { prefix: '/api/v1/rules-settings', pool, authenticate });
+  await app.register(accountMoneyRiskRoutes, { prefix: '/api/v1/account-money-risk', pool, authenticate });
+  await app.register(portfolioMoneyRiskRoutes, { prefix: '/api/v1/portfolio-money-risk', pool, authenticate });
 
   if (config.NODE_ENV !== 'test') {
     alertScheduler.start();

@@ -54,6 +54,9 @@ export function buildOpenApiDocument(): OpenApiDocument {
       { name: 'Trade Risk Details', description: 'Module 4 – Trade Risk Details & Position Size Calculator' },
       { name: 'Risk Alerts', description: 'Module 5 – Risk Alerts' },
       { name: 'Risk Guidelines', description: 'Module 6 – Risk Guidelines & Pre-Trade Validation' },
+      { name: 'Rules & Settings', description: 'Phase 5 – Centralized Rules & Settings' },
+      { name: 'Account Money Risk', description: 'Phase 5 – Personal Account Cashflow & Money Risk' },
+      { name: 'Portfolio Money Risk', description: 'Phase 5 – Portfolio Buckets, Exposure & Drift' },
     ],
     components: {
       securitySchemes: {
@@ -131,7 +134,40 @@ export function buildOpenApiDocument(): OpenApiDocument {
             quoteToAccountRate: { type: ['number', 'string'], example: '0.0066667' },
           },
         },
-      },
+        CashflowEntryInput: {
+          type: 'object',
+          required: ['entry_type', 'category', 'amount', 'entry_date'],
+          properties: {
+            entry_type: { type: 'string', enum: ['income', 'expense', 'backup_transfer'] },
+            category: { type: 'string', enum: ['housing', 'food', 'utilities', 'transport', 'income', 'other'] },
+            amount: { type: ['number', 'string'], example: '2500.00' },
+            note: { type: ['string', 'null'], maxLength: 500 },
+            receipt_ref: { type: ['string', 'null'], maxLength: 255 },
+            entry_date: { type: 'string', format: 'date', example: '2027-01-02' },
+          },
+        },
+        PortfolioBucketsInput: {
+          type: 'object',
+          required: ['buckets'],
+          properties: {
+            buckets: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 5,
+              items: {
+                type: 'object',
+                required: ['bucket_key', 'label', 'amount', 'target_pct'],
+                properties: {
+                  bucket_key: { type: 'string', enum: ['growth_index', 'fixed_income', 'liquid_savings', 'backup_vault', 'operating_cash'] },
+                  label: { type: 'string', example: 'Growth Index' },
+                  amount: { type: ['number', 'string'], example: '350000' },
+                  target_pct: { type: ['number', 'string'], example: '35' },
+                },
+              },
+            },
+          },
+        },
+    },
     },
     paths: {
       '/health': {
@@ -542,6 +578,99 @@ export function buildOpenApiDocument(): OpenApiDocument {
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
           requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/TradeCalculationInput' } } } },
           responses: { '200': okJson({ type: 'object' }), '400': errorResponse('Validation error'), '404': errorResponse('Not found') },
+        },
+      },
+      '/api/v1/rules-settings': {
+        get: {
+          tags: ['Rules & Settings'],
+          security: bearerAuth,
+          summary: 'Get centralized rules & settings with live rule status and KPIs',
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+        patch: {
+          tags: ['Rules & Settings'],
+          security: bearerAuth,
+          summary: 'Update centralized rules & settings (partial Zod strict patch)',
+          responses: { '200': okJson({ type: 'object' }), '400': errorResponse('Validation error'), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/rules-settings/reset': {
+        post: {
+          tags: ['Rules & Settings'],
+          security: bearerAuth,
+          summary: 'Reset centralized rules & settings to defaults',
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/account-money-risk/dashboard': {
+        get: {
+          tags: ['Account Money Risk'],
+          security: bearerAuth,
+          summary: 'Account money risk dashboard (balance, backup fund, risk index, checks)',
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/account-money-risk/analysis': {
+        get: {
+          tags: ['Account Money Risk'],
+          security: bearerAuth,
+          summary: 'Account money risk analysis (spending trends, cashflow, emergency gap, scores)',
+          parameters: [{ name: 'months', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 24, default: 6 } }],
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/account-money-risk/entries': {
+        get: {
+          tags: ['Account Money Risk'],
+          security: bearerAuth,
+          summary: 'List cashflow entries',
+          parameters: [
+            { name: 'entry_type', in: 'query', schema: { type: 'string', enum: ['income', 'expense', 'backup_transfer'] } },
+            { name: 'category', in: 'query', schema: { type: 'string', enum: ['housing', 'food', 'utilities', 'transport', 'income', 'other'] } },
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200, default: 50 } },
+          ],
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+        post: {
+          tags: ['Account Money Risk'],
+          security: bearerAuth,
+          summary: 'Create cashflow entry (returns receipt_warning when receipt_required_above exceeded)',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CashflowEntryInput' } } } },
+          responses: { '201': okJson({ type: 'object' }, 'Created'), '400': errorResponse('Validation error'), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/account-money-risk/entries/{id}': {
+        delete: {
+          tags: ['Account Money Risk'],
+          security: bearerAuth,
+          summary: 'Delete a cashflow entry',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: { '204': { description: 'Deleted' }, '404': errorResponse('Not found') },
+        },
+      },
+      '/api/v1/portfolio-money-risk/dashboard': {
+        get: {
+          tags: ['Portfolio Money Risk'],
+          security: bearerAuth,
+          summary: 'Portfolio money risk dashboard (total fund, risk index, buckets, health checks)',
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/portfolio-money-risk/analysis': {
+        get: {
+          tags: ['Portfolio Money Risk'],
+          security: bearerAuth,
+          summary: 'Portfolio money risk analysis (allocation, exposure meter, expense distribution, drift table)',
+          responses: { '200': okJson({ type: 'object' }), '401': errorResponse('Unauthorized') },
+        },
+      },
+      '/api/v1/portfolio-money-risk/buckets': {
+        put: {
+          tags: ['Portfolio Money Risk'],
+          security: bearerAuth,
+          summary: 'Atomically upsert portfolio buckets',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/PortfolioBucketsInput' } } } },
+          responses: { '200': okJson({ type: 'object' }), '400': errorResponse('Validation error'), '401': errorResponse('Unauthorized') },
         },
       },
     },
