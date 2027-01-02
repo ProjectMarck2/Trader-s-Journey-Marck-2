@@ -1,7 +1,18 @@
 package com.tradersjourney.app.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,34 +23,45 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DrawerValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tradersjourney.app.core.domain.TradeCalculations
 import com.tradersjourney.app.core.network.TradeDto
 import com.tradersjourney.app.core.ocr.ScreenshotOcrEngine
 import com.tradersjourney.app.core.storage.LocalAppPrefs
 import com.tradersjourney.app.core.theme.CarbonColors
 import com.tradersjourney.app.core.theme.LocalTJPalette
+import com.tradersjourney.app.core.theme.SemanticColors
 import com.tradersjourney.app.core.ui.components.JournalBottomNavBar
 import com.tradersjourney.app.core.ui.components.JournalTab
 import com.tradersjourney.app.core.ui.components.StatusPill
@@ -57,13 +79,15 @@ import com.tradersjourney.app.ui.risk.RiskDashboardScreen
 import com.tradersjourney.app.ui.risk.RiskDashboardViewModel
 import com.tradersjourney.app.ui.settings.SettingsScreen
 import com.tradersjourney.app.ui.settings.SettingsViewModel
-import kotlinx.coroutines.launch
 
 private enum class AppDestination(val title: String) {
     JOURNAL("Journal"),
     JOURNAL_RISK("Journal Risk"),
     SETTINGS("Settings")
 }
+
+// Prototype easing: cubic-bezier(0.22, 1, 0.36, 1)
+private val RevealEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable
 fun AppNavHost(
@@ -80,6 +104,9 @@ fun AppNavHost(
     var destination by remember { mutableStateOf(AppDestination.JOURNAL) }
     var journalTab by remember { mutableStateOf(JournalTab.CALENDAR) }
     var selectedTrade by remember { mutableStateOf<TradeDto?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val journalState by journalVm.state.collectAsState()
 
     if (!loggedIn) {
         AuthScreen(
@@ -96,100 +123,274 @@ fun AppNavHost(
         if (loggedIn) journalVm.loadAll()
     }
 
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     val palette = LocalTJPalette.current
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = CarbonColors.Surface,
-                modifier = Modifier.width(290.dp).fillMaxHeight()
-            ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Trader's Journey", color = CarbonColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(repository.currentEmail() ?: "", color = CarbonColors.TextMuted, fontSize = 12.sp)
-                    Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = CarbonColors.Divider)
-                    Spacer(Modifier.height(10.dp))
+    // 3-Reveal animation values matching traders_journey_ui.html
+    val menuAlpha by animateFloatAsState(
+        targetValue = if (menuOpen) 1f else 0.35f,
+        animationSpec = tween(420, easing = RevealEasing),
+        label = "menuAlpha"
+    )
+    val menuOffsetX by animateFloatAsState(
+        targetValue = if (menuOpen) 0f else -42f,
+        animationSpec = tween(420, easing = RevealEasing),
+        label = "menuOffsetX"
+    )
+    val appShiftX by animateDpAsState(
+        targetValue = if (menuOpen) 252.dp else 0.dp,
+        animationSpec = tween(420, easing = RevealEasing),
+        label = "appShiftX"
+    )
+    val appScale by animateFloatAsState(
+        targetValue = if (menuOpen) 0.86f else 1f,
+        animationSpec = tween(420, easing = RevealEasing),
+        label = "appScale"
+    )
+    val appCorner by animateDpAsState(
+        targetValue = if (menuOpen) 28.dp else 0.dp,
+        animationSpec = tween(420, easing = RevealEasing),
+        label = "appCorner"
+    )
 
-                    // 3-Reveal Side Menu
-                    DrawerItem("Journal", active = destination == AppDestination.JOURNAL) {
-                        destination = AppDestination.JOURNAL
-                        selectedTrade = null
-                        scope.launch { drawerState.close() }
-                    }
+    val email = repository.currentEmail() ?: "Trader"
+    val initials = email.take(2).uppercase()
+    val netPnl = journalState.performance?.netPnl ?: "0"
 
-                    Text("Risk Management", color = CarbonColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 12.dp))
-                    DrawerItem("Journal Risk", active = destination == AppDestination.JOURNAL_RISK) {
-                        destination = AppDestination.JOURNAL_RISK
-                        selectedTrade = null
-                        scope.launch { drawerState.close() }
-                    }
-                    DrawerSoonItem("Account Money Risk")
-                    DrawerSoonItem("Portfolio Money Risk")
-
-                    HorizontalDivider(color = CarbonColors.Divider, modifier = Modifier.padding(vertical = 8.dp))
-                    DrawerItem("Settings", active = destination == AppDestination.SETTINGS) {
-                        destination = AppDestination.SETTINGS
-                        selectedTrade = null
-                        scope.launch { drawerState.close() }
-                    }
-                }
-            }
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(CarbonColors.MenuTop, CarbonColors.MenuBottom)
+                )
+            )
     ) {
-        Scaffold(
-            containerColor = CarbonColors.Background,
-            topBar = {
-                if (selectedTrade == null) {
-                    val title = if (destination == AppDestination.JOURNAL) journalTab.label else destination.title
-                    TJTopBar(
-                        title = title,
-                        onMenuClick = { scope.launch { drawerState.open() } }
+        // LAYER 1: 3-Reveal Side Navigation Menu
+        Column(
+            modifier = Modifier
+                .width(244.dp)
+                .fillMaxHeight()
+                .graphicsLayer { translationX = menuOffsetX }
+                .alpha(menuAlpha)
+                .padding(top = 48.dp, bottom = 28.dp, start = 18.dp, end = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Top brand bar + close button
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Trader's Journey",
+                        color = CarbonColors.TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.2).sp
                     )
+                    Surface(
+                        color = Color(0x0CFFFFFF),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, CarbonColors.Border),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clickable { menuOpen = false }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Close", tint = CarbonColors.TextSecondary, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
-            },
-            bottomBar = {
-                // Bottom 4-Icon Nav Bar — Journal ONLY
-                if (destination == AppDestination.JOURNAL && selectedTrade == null) {
-                    JournalBottomNavBar(
-                        selectedTab = journalTab,
-                        onSelect = { journalTab = it }
-                    )
+
+                // Profile Card with avatar ring matching .profile-card
+                Surface(
+                    color = Color(0x0BFFFFFF),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, CarbonColors.Border),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(palette.accent, Color(0x2EFFFFFF))
+                                    )
+                                )
+                                .padding(1.5.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF14161E)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(initials, color = CarbonColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        Column {
+                            Text(email.substringBefore("@"), color = CarbonColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Forex & Crypto", color = CarbonColors.TextSecondary, fontSize = 10.5.sp)
+                            Text(
+                                TradeCalculations.formatSignedCurrency(netPnl),
+                                color = if (TradeCalculations.isNegative(netPnl)) SemanticColors.LossBright else SemanticColors.ProfitPrimary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = CarbonColors.Divider, modifier = Modifier.padding(vertical = 6.dp))
+
+                DrawerMenuItem(
+                    label = "Journal",
+                    icon = Icons.Rounded.Book,
+                    active = destination == AppDestination.JOURNAL
+                ) {
+                    destination = AppDestination.JOURNAL
+                    selectedTrade = null
+                    menuOpen = false
+                }
+
+                Text(
+                    "RISK MANAGEMENT",
+                    color = CarbonColors.TextMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 11.dp)
+                )
+                DrawerMenuItem(
+                    label = "Journal Risk",
+                    icon = Icons.Rounded.Shield,
+                    active = destination == AppDestination.JOURNAL_RISK
+                ) {
+                    destination = AppDestination.JOURNAL_RISK
+                    selectedTrade = null
+                    menuOpen = false
+                }
+                DrawerSoonItem("Account Money Risk")
+                DrawerSoonItem("Portfolio Money Risk")
+
+                HorizontalDivider(color = CarbonColors.Divider, modifier = Modifier.padding(vertical = 10.dp))
+
+                DrawerMenuItem(
+                    label = "Settings",
+                    icon = Icons.Rounded.Settings,
+                    active = destination == AppDestination.SETTINGS
+                ) {
+                    destination = AppDestination.SETTINGS
+                    selectedTrade = null
+                    menuOpen = false
                 }
             }
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (selectedTrade != null) {
-                    TradeDetailsScreen(
-                        trade = selectedTrade!!,
-                        viewModel = journalVm,
-                        onBack = { selectedTrade = null }
-                    )
-                } else {
-                    when (destination) {
-                        AppDestination.JOURNAL -> when (journalTab) {
-                            JournalTab.CALENDAR -> CalendarScreen(journalVm) { selectedTrade = it }
-                            JournalTab.ADD -> AddTradeScreen(journalVm)
-                            JournalTab.TRADES -> TradesListScreen(journalVm) { selectedTrade = it }
-                            JournalTab.PERFORMANCE -> PerformanceHubScreen(journalVm)
-                        }
-                        AppDestination.JOURNAL_RISK -> RiskDashboardScreen(riskVm)
-                        AppDestination.SETTINGS -> SettingsScreen(
-                            viewModel = settingsVm,
-                            prefs = prefs,
-                            onLogout = {
-                                authVm.logout()
-                                loggedIn = false
+
+            Text(
+                "Accent: ${prefs.accentTheme.label}",
+                color = CarbonColors.TextMuted,
+                fontSize = 10.5.sp,
+                modifier = Modifier.padding(start = 11.dp)
+            )
+        }
+
+        // LAYER 2: Foreground App Shell (slides right & scales down cleanly)
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = appShiftX.toPx()
+                    scaleX = appScale
+                    scaleY = appScale
+                    shape = RoundedCornerShape(appCorner)
+                    clip = menuOpen
+                    shadowElevation = if (menuOpen) 28.dp.toPx() else 0f
+                },
+            color = CarbonColors.Background,
+            shape = RoundedCornerShape(appCorner),
+            border = if (menuOpen) BorderStroke(1.dp, CarbonColors.BorderStrong) else null
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Scaffold(
+                    containerColor = CarbonColors.Background,
+                    topBar = {
+                        if (selectedTrade == null) {
+                            val title = if (destination == AppDestination.JOURNAL) journalTab.label else destination.title
+                            val subtitle = when (destination) {
+                                AppDestination.JOURNAL -> "Trader's Journey"
+                                AppDestination.JOURNAL_RISK -> "Account & Trade Exposure"
+                                AppDestination.SETTINGS -> "Rules, Theme & Backups"
                             }
-                        )
+                            TJTopBar(
+                                title = title,
+                                subtitle = subtitle,
+                                onMenuClick = { menuOpen = true }
+                            )
+                        }
+                    },
+                    bottomBar = {
+                        // Bottom 4-Icon Nav Bar — Journal ONLY
+                        if (destination == AppDestination.JOURNAL && selectedTrade == null) {
+                            JournalBottomNavBar(
+                                selectedTab = journalTab,
+                                onSelect = { journalTab = it }
+                            )
+                        }
                     }
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        when (destination) {
+                            AppDestination.JOURNAL -> when (journalTab) {
+                                JournalTab.CALENDAR -> CalendarScreen(journalVm) { selectedTrade = it }
+                                JournalTab.ADD -> AddTradeScreen(journalVm)
+                                JournalTab.TRADES -> TradesListScreen(journalVm) { selectedTrade = it }
+                                JournalTab.PERFORMANCE -> PerformanceHubScreen(journalVm)
+                            }
+                            AppDestination.JOURNAL_RISK -> RiskDashboardScreen(riskVm)
+                            AppDestination.SETTINGS -> SettingsScreen(
+                                viewModel = settingsVm,
+                                prefs = prefs,
+                                onLogout = {
+                                    authVm.logout()
+                                    loggedIn = false
+                                }
+                            )
+                        }
+
+                        // Full Trade Details Slide-In Overlay
+                        AnimatedVisibility(
+                            visible = selectedTrade != null,
+                            enter = slideInHorizontally(tween(280, easing = RevealEasing)) { it } + fadeIn(tween(200)),
+                            exit = slideOutHorizontally(tween(240, easing = RevealEasing)) { it } + fadeOut(tween(180))
+                        ) {
+                            selectedTrade?.let { trade ->
+                                TradeDetailsScreen(
+                                    trade = trade,
+                                    viewModel = journalVm,
+                                    onBack = { selectedTrade = null }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Tap anywhere on shifted foreground sheet to close menu
+                if (menuOpen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { menuOpen = false }
+                    )
                 }
             }
         }
@@ -197,23 +398,39 @@ fun AppNavHost(
 }
 
 @Composable
-private fun DrawerItem(label: String, active: Boolean, onClick: () -> Unit) {
+private fun DrawerMenuItem(
+    label: String,
+    icon: ImageVector,
+    active: Boolean,
+    onClick: () -> Unit
+) {
     val palette = LocalTJPalette.current
-    Row(
+    Surface(
+        color = if (active) palette.accentGlow else Color.Transparent,
+        shape = RoundedCornerShape(13.dp),
+        border = if (active) BorderStroke(1.dp, palette.accentBorder) else null,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (active) palette.accentGlow else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            label,
-            color = if (active) palette.accent else CarbonColors.TextPrimary,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            fontSize = 14.sp
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (active) palette.accentText else CarbonColors.TextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                label,
+                color = if (active) CarbonColors.TextPrimary else CarbonColors.TextSecondary,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 13.5.sp
+            )
+        }
     }
 }
 
@@ -222,11 +439,11 @@ private fun DrawerSoonItem(label: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 11.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, color = CarbonColors.TextMuted, fontSize = 14.sp)
-        StatusPill("Soon", CarbonColors.TextMuted)
+        Text(label, color = CarbonColors.TextMuted, fontSize = 13.sp)
+        StatusPill("Soon", CarbonColors.TextMuted, CarbonColors.Border)
     }
 }

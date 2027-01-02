@@ -2,9 +2,12 @@ package com.tradersjourney.app.ui.journal
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,13 +15,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,20 +73,29 @@ fun TradeDetailsScreen(
             .fillMaxSize()
             .background(CarbonColors.Background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = CarbonColors.TextPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(
+                color = CarbonColors.CardElevated,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, CarbonColors.Border),
+                modifier = Modifier.size(34.dp).clickable { onBack() }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = CarbonColors.TextPrimary, modifier = Modifier.size(18.dp))
+                }
             }
-            Text("Trade Details", color = CarbonColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Full Trade Details", color = CarbonColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
 
-        CarbonCard {
+        CarbonCard(
+            borderColor = if (isLoss) SemanticColors.LossBorder else SemanticColors.ProfitBorder
+        ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PairIcon(symbol = pair.symbol, assetClass = pair.assetClass, size = 34.dp)
+                    PairIcon(symbol = pair.symbol, assetClass = pair.assetClass, size = 36.dp)
                     Column {
                         Text(pair.displayWithBadge, color = CarbonColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(trade.side.uppercase(), color = if (trade.side.equals("sell", true)) SemanticColors.LossBright else SemanticColors.ProfitBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -91,17 +105,22 @@ fun TradeDetailsScreen(
                     TradeCalculations.formatSignedCurrency(trade.realizedPnl),
                     color = if (isLoss) SemanticColors.LossBright else SemanticColors.ProfitBright,
                     fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
         }
 
         CarbonCard {
             DetailRow("Entry Price", trade.entryPrice ?: "-")
+            HorizontalDivider(color = CarbonColors.Divider)
             DetailRow("Exit Price", trade.exitPrice ?: "-")
+            HorizontalDivider(color = CarbonColors.Divider)
             DetailRow("Stop Loss (SL)", trade.stopLoss ?: "-")
+            HorizontalDivider(color = CarbonColors.Divider)
             DetailRow("Take Profit (TP)", trade.takeProfit ?: "-")
+            HorizontalDivider(color = CarbonColors.Divider)
             DetailRow("Lot Size", trade.lots ?: "-")
+            HorizontalDivider(color = CarbonColors.Divider)
             DetailRow("Closed At", (trade.closedAt ?: trade.openedAt ?: "-").take(19).replace("T", " "))
         }
 
@@ -115,7 +134,7 @@ fun TradeDetailsScreen(
 
         decodedBitmap?.let { bmp ->
             CarbonCard {
-                Text("Attached Screenshot", color = CarbonColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Attached Chart Screenshot", color = CarbonColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Image(
                     bitmap = bmp.asImageBitmap(),
@@ -131,7 +150,7 @@ fun TradeDetailsScreen(
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = CarbonColors.TextSecondary, fontSize = 13.sp)

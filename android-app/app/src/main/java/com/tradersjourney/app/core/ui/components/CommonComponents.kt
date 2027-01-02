@@ -1,8 +1,11 @@
 package com.tradersjourney.app.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,31 +29,53 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tradersjourney.app.core.theme.CarbonColors
 import com.tradersjourney.app.core.theme.LocalTJPalette
 
+/**
+ * Matte glass card matching .card / --glass-surface with subtle top inner sheen (--glass-highlight).
+ */
 @Composable
 fun CarbonCard(
     modifier: Modifier = Modifier,
     borderColor: Color = CarbonColors.Border,
+    backgroundColor: Color = CarbonColors.Card,
+    cornerRadius: Dp = 16.dp,
+    contentPadding: Dp = 15.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(cornerRadius)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = CarbonColors.Card,
-        shape = RoundedCornerShape(16.dp),
+        color = backgroundColor,
+        shape = shape,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .drawBehind {
+                    // Subtle 1px top inner highlight matching inset 0 1px 0 rgba(255,255,255,0.06)
+                    drawLine(
+                        color = CarbonColors.InnerHighlight,
+                        start = Offset(16f, 1f),
+                        end = Offset(size.width - 16f, 1f),
+                        strokeWidth = 1.5f
+                    )
+                }
+                .padding(contentPadding),
             content = content
         )
     }
@@ -69,7 +94,7 @@ fun AccentPrimaryButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .height(46.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.accent,
@@ -86,25 +111,46 @@ fun AccentPrimaryButton(
 fun TJTopBar(
     title: String,
     onMenuClick: () -> Unit,
+    subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(CarbonColors.Background)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onMenuClick) {
-            Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = CarbonColors.TextPrimary)
+        Surface(
+            color = CarbonColors.CardElevated,
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, CarbonColors.Border),
+            modifier = Modifier.size(36.dp)
+        ) {
+            IconButton(onClick = onMenuClick) {
+                Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = CarbonColors.TextPrimary, modifier = Modifier.size(20.dp))
+            }
         }
-        Text(
-            text = title,
-            color = CarbonColors.TextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        ) {
+            Text(
+                text = title,
+                color = CarbonColors.TextPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.2).sp
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    color = CarbonColors.TextMuted,
+                    fontSize = 11.sp
+                )
+            }
+        }
         trailing?.invoke()
     }
 }
@@ -126,37 +172,50 @@ fun JournalBottomNavBar(
 ) {
     val palette = LocalTJPalette.current
     Surface(
-        color = CarbonColors.Surface,
+        color = CarbonColors.Charcoal,
         border = BorderStroke(1.dp, CarbonColors.Border)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             JournalTab.entries.forEach { tab ->
                 val active = tab == selectedTab
+                val bg by animateColorAsState(
+                    targetValue = if (active) palette.accentGlow else Color.Transparent,
+                    animationSpec = tween(180),
+                    label = "tabBg"
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (active) palette.accentText else CarbonColors.TextMuted,
+                    animationSpec = tween(180),
+                    label = "tabFg"
+                )
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) palette.accentGlow else Color.Transparent)
-                        .clickable { onSelect(tab) }
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .background(bg)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onSelect(tab) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         imageVector = tab.icon,
                         contentDescription = tab.label,
-                        tint = if (active) palette.accent else CarbonColors.TextMuted,
-                        modifier = Modifier.size(22.dp)
+                        tint = fg,
+                        modifier = Modifier.size(21.dp)
                     )
                     Text(
                         text = tab.label,
-                        color = if (active) palette.accent else CarbonColors.TextMuted,
+                        color = fg,
                         fontSize = 10.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
                     )
                 }
             }
@@ -165,13 +224,22 @@ fun JournalBottomNavBar(
 }
 
 @Composable
-fun StatusPill(text: String, color: Color) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(color.copy(alpha = 0.16f))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+fun StatusPill(
+    text: String,
+    color: Color,
+    borderColor: Color = color.copy(alpha = 0.34f)
+) {
+    Surface(
+        color = color.copy(alpha = 0.14f),
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, borderColor)
     ) {
-        Text(text = text, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = text,
+            color = color,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+        )
     }
 }
